@@ -2583,6 +2583,24 @@ static void testGameLog() {
     CHECK_STR(HotkeyListener::describeTrigger(ctrlF1), "Ctrl+Shift+F1");
     CHECK(combo.serialize().find("quickBarTrigger=keyboard,112,3\n") != std::string::npos);
     CHECK(combo.serialize().find("trigger=keyboard,112\n") != std::string::npos);
+
+    // Versione Lite: spenta in partenza (si scarica sempre la completa), si accende dalle Impostazioni e resta.
+    CHECK(!AppSettings::parse("").liteMode);
+    CHECK(AppSettings::parse("liteMode=1\n").liteMode);
+    AppSettings lite = AppSettings::parse("");
+    lite.liteMode = true;
+    CHECK(lite.serialize().find("liteMode=1\n") != std::string::npos);
+    CHECK(AppSettings::parse(lite.serialize()).liteMode);
+    lite.liteMode = false;
+    CHECK(!AppSettings::parse(lite.serialize()).liteMode);
+
+    // Il riavvio (Lite accesa o spenta) passa gli stessi argomenti alla copia nuova, tranne quelli di un avvio
+    // speciale: niente --riavvio o --dopo-aggiornamento doppi, e la finestra si vede (niente --avvio-windows).
+    const std::vector<std::wstring> args = { L"--cartella-dati", L"C:\\Dati di Iris", L"--avvio-windows", L"--riavvio", L"--dopo-aggiornamento", L"--sviluppo" };
+    CHECK(Updater::forwardedArguments(args, true) == L" \"--cartella-dati\" \"C:\\Dati di Iris\" \"--sviluppo\"");
+    CHECK(Updater::forwardedArguments(args, false) == L" \"--cartella-dati\" \"C:\\Dati di Iris\" \"--avvio-windows\" \"--sviluppo\"");
+    CHECK(Updater::forwardedArguments({}, true).empty());
+    CHECK(std::wstring(Updater::kRestartArgument) == L"--riavvio");
 }
 
 // --- La ruota: quale voce sta nella direzione del mouse ----------------------------------------------------

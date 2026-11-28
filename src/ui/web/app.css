@@ -749,3 +749,30 @@ input[type="text"]:disabled, select:disabled, textarea:disabled { opacity: .45; 
 .seg button:active, .ax-pick:active, .preset:active { transform: translateY(1px); }
 .seg button:disabled { opacity: .4; cursor: default; }
 .panel-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Versione Lite: solo Mining, Diario di bordo e Impostazioni ------------------------------
+   Lo stesso exe e la stessa pagina: la Lite (index.html?lite, classe "lite" su <html>) nasconde tutto
+   quello che è solo della versione completa (data-full) e mostra il suo (data-lite). */
+html.lite [data-full] { display: none !important; }
+html:not(.lite) [data-lite] { display: none !important; }
+html.lite { --sidebar: 228px; }
+html.lite .files-panel { grid-column: auto; }
+
+.brand-tag {
+  display: inline-block; margin-left: 10px; padding: 4px 6px 3px; vertical-align: 5px;
+  font: 600 10px/1 var(--display); letter-spacing: .2em; color: var(--bg); background: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan-glow);
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+}
+
+/* Impostazioni › Versione: cosa c'è nella Lite e cosa resta solo nella completa. */
+.edition-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+.edition-col { padding: 8px 12px; border-left: 2px solid var(--line-2); background: rgba(8, 16, 26, .55); }
+.edition-col p { margin: 0; font-size: 12.5px; color: var(--text-2); }
+.edition-col.in { border-left-color: var(--green); }
+.edition-col.in .field-label { color: var(--green); }
+.edition-col.out .field-label { color: var(--text-3); }
+html.lite .edition-col.out p { color: var(--text-3); }
+.switch.busy { pointer-events: none; }
+.switch.busy i { border-color: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+@media (max-width: 1080px) { .edition-lists { grid-template-columns: minmax(0, 1fr); } }

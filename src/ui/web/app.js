@@ -42,6 +42,10 @@ const level01 = (v) => Math.min(1, Math.max(0, (20 * Math.log10(Math.max(v, 1e-5
 
 const STATE_LABEL = { starting: "AVVIO", idle: "IN ATTESA", listening: "TI ASCOLTO", thinking: "CI PENSO", speaking: "PARLO", error: "ATTENZIONE" };
 
+// Versione Lite (index.html?lite, vedi <head>): solo queste pagine; si riapre l'ultima usata nella Lite.
+const LITE_PAGES = ["mining", "log", "settings"];
+const PAGE_KEY = LITE ? "iris.lite.page" : "iris.page";
+
 // =====================================================================================================
 // Cursori: come si passa dal valore delle impostazioni a quello del cursore, e come si scrive
 // =====================================================================================================
@@ -136,6 +140,7 @@ function buildSegments() {
 // =====================================================================================================
 function showPage(name) {
   if (!$(`.page[data-page="${name}"]`)) name = "home";
+  if (LITE && !LITE_PAGES.includes(name)) name = "mining";
   S.page = name;
   $$(".page").forEach((p) => p.classList.toggle("active", p.dataset.page === name));
   $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.page === name));
@@ -143,7 +148,7 @@ function showPage(name) {
   post({ a: "page", name });
   if (name === "voice") post({ a: "refreshDevices" });
   if (name === "home") { startOrb(); scrollConvo(true); }
-  try { localStorage.setItem("iris.page", name); } catch (e) { /* niente: si riparte da Iris */ }
+  try { localStorage.setItem(PAGE_KEY, name); } catch (e) { /* niente: si riparte da Iris */ }
 }
 
 // =====================================================================================================
@@ -186,6 +191,10 @@ function renderSettings() {
   const wanted = (s.voiceName || "").toLowerCase();
   const chosen = voices.find((v) => v.toLowerCase().includes(wanted)) || voices[0];
   fillSelect($("#voice-select"), voices.map((v) => [v, v]), chosen);
+  // Versione Lite: la voce di Windows per gli avvisi, nelle Impostazioni.
+  fillSelect($("#lite-voice-select"), voices.map((v) => [v, v]), chosen);
+  fillSelect($("#lite-output-select"), [["", "Predefinita di Windows"], ...S.lists.outputs.map((m) => [m.name, m.name + (m.missing ? " (non collegato)" : "")])], s.outputDeviceName);
+  renderEdition(s);
   $$("#engine-seg button").forEach((b) => b.classList.toggle("on", b.dataset.engine === (s.voiceEngine === "windows" ? "windows" : "neurale")));
   const neuralVoices = (S.lists.neuralVoices || []).map((v) => [v.id, v.label]);
   if (s.neuralVoiceFile) neuralVoices.push(["file", "Il tuo file: " + s.neuralVoiceFile.split(/[\\/]/).pop()]);
@@ -215,6 +224,21 @@ function renderSettings() {
   const nameInput = $("#name-form input");
   if (document.activeElement !== nameInput) nameInput.value = s.userName;
   $("#memory-count").textContent = s.memoryCount === 0 ? "Ancora niente in memoria." : s.memoryCount === 1 ? "1 cosa in memoria." : `${s.memoryCount} cose in memoria.`;
+}
+
+// Impostazioni › Versione: quella in uso (LITE) e quella scelta (s.liteMode) di solito sono uguali; diverse
+// solo se il riavvio non è riuscito (vale alla prossima apertura).
+function renderEdition(s) {
+  const sw = $("#lite-switch");
+  if (!sw.classList.contains("pending")) sw.checked = !!s.liteMode;
+  const next = !!s.liteMode !== LITE;
+  $("#edition-note").textContent = next
+    ? `Alla prossima apertura parte la versione ${s.liteMode ? "Lite" : "completa"}: chiudi Iris (tasto destro sull'icona › Esci) e riaprila.`
+    : LITE
+      ? "Attiva: Iris fa solo mining, ruota e diario di bordo, e non carica nessun modello. Spegnila per tornare alla versione completa (Iris si riavvia e ricarica i modelli)."
+      : "Solo mining, ruota e diario di bordo, con un'interfaccia essenziale: l'assistente e i suoi modelli non si caricano e la scheda video resta libera per il gioco. Iris si riavvia.";
+  $("#edition-note").classList.toggle("warn-text", next);
+  setChip("#edition-chip", LITE ? ["ok", "Versione Lite"] : ["", "Versione completa"]);
 }
 
 function setChip(sel, [kind, text]) {
@@ -275,7 +299,7 @@ function renderCaptureLabel(target, sel, name) {
 // =====================================================================================================
 function renderStatus() {
   const st = S.status;
-  const label = STATE_LABEL[st.state] || "—";
+  const label = LITE && st.state === "idle" ? "PRONTA" : STATE_LABEL[st.state] || "—";
   for (const el of [$("#status"), $(".orb-panel")]) el.dataset.state = st.state;
   $("#status-label").textContent = label;
   $("#status-text").textContent = st.text || "";
@@ -680,6 +704,27 @@ function wire() {
     post({ a: "setNeuralVoice", id: e.target.value });
   });
   $$("#engine-seg button").forEach((b) => b.addEventListener("click", () => post({ a: "setEngine", engine: b.dataset.engine })));
+  $("#lite-voice-select").addEventListener("change", (e) => post({ a: "setVoice", name: e.target.value }));
+  $("#lite-output-select").addEventListener("change", (e) => post({ a: "setOutput", name: e.target.value }));
+
+  // Versione Lite accesa o spenta: si conferma, poi Iris si riavvia nell'altra versione.
+  $("#lite-switch").addEventListener("change", async (e) => {
+    const sw = e.target, on = sw.checked;
+    sw.classList.add("pending"); // mentre si decide, le impostazioni in arrivo non lo rimettono com'era
+    const yes = await ask(on ? "Versione Lite" : "Versione completa", on
+      ? "Iris si riavvia con solo mining, ruota e diario di bordo (raffineria e registro delle scansioni compresi). Assistente vocale, comandi di gioco, chat, traduzione, Axis Visualizer e sfera si spengono e i modelli non si caricano. Torni alla versione completa da qui, quando vuoi."
+      : "Iris si riavvia nella versione completa: tornano assistente vocale, comandi di gioco, chat, traduzione, Axis Visualizer e sfera, e i modelli si ricaricano (qualche secondo, fino a circa 9 GB di memoria video).",
+      [["Annulla", null], [on ? "Riavvia in Lite" : "Riavvia completa", true, "primary"]]);
+    sw.classList.remove("pending");
+    if (!yes) { sw.checked = !on; return; }
+    sw.closest(".switch").classList.add("busy");
+    sw.disabled = true;
+    toast("Riavvio di Iris…");
+    post({ a: "setLiteMode", on });
+    // Se il riavvio non parte, il programma lo dice (toast) e l'interruttore torna usabile.
+    setTimeout(() => { sw.disabled = false; sw.closest(".switch").classList.remove("busy"); if (S.settings) renderEdition(S.settings); }, 8000);
+  });
+  if (LITE) $("#name-form input").placeholder = "Il tuo nome (nel registro delle scansioni)";
 
   // Moduli con una casella e un pulsante
   const form = (sel, send) => $(sel).addEventListener("submit", (e) => {
@@ -750,7 +795,7 @@ function wire() {
   // Aggiornamenti
   for (const b of [$("#update-install"), $("#update-card-install")]) {
     b.addEventListener("click", async () => {
-      if (await ask("Aggiornamento", `Iris si chiude e riparte con la versione ${S.update ? S.update.latest : "nuova"} (i modelli si ricaricano).`, [["Più tardi", null], ["Riavvia e aggiorna", true, "primary"]])) {
+      if (await ask("Aggiornamento", `Iris si chiude e riparte con la versione ${S.update ? S.update.latest : "nuova"}${LITE ? "" : " (i modelli si ricaricano)"}.`, [["Più tardi", null], ["Riavvia e aggiorna", true, "primary"]])) {
         post({ a: "installUpdate" });
       }
     });
@@ -768,8 +813,8 @@ function wire() {
 buildSliders();
 buildSegments();
 wire();
-let firstPage = "home";
-try { firstPage = localStorage.getItem("iris.page") || "home"; } catch (e) { /* niente */ }
+let firstPage = LITE ? "mining" : "home";
+try { firstPage = localStorage.getItem(PAGE_KEY) || firstPage; } catch (e) { /* niente */ }
 showPage(firstPage);
 renderConversation([]);
 post({ a: "ready" });

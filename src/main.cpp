@@ -35,13 +35,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int showCommand) {
 
     // --cartella-dati "C:\..." = impostazioni, memoria e registro altrove (per le prove).
     // --dopo-aggiornamento = avviata dalla versione di prima, che si sta chiudendo.
+    // --riavvio = avviata da Iris stessa (versione Lite accesa o spenta), che si sta chiudendo.
     bool afterUpdate = false;
+    bool restarted = false;
     bool fromWindows = false; // --avvio-windows: avviata con Windows, parte nascosta nell'area di notifica
     int argc = 0;
     if (LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc)) {
         for (int i = 1; i < argc; ++i) {
             if (lstrcmpiW(argv[i], L"--cartella-dati") == 0 && i + 1 < argc) AppPaths::setDataDirOverride(argv[i + 1]);
             if (lstrcmpiW(argv[i], L"--dopo-aggiornamento") == 0) afterUpdate = true;
+            if (lstrcmpiW(argv[i], Updater::kRestartArgument) == 0) restarted = true;
             if (lstrcmpiW(argv[i], Autostart::kArgument) == 0) fromWindows = true;
         }
         LocalFree(argv);
@@ -51,8 +54,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int showCommand) {
     HANDLE mutex = CreateMutexW(nullptr, FALSE, kMutexName);
     if (mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
         bool free = false;
-        if (afterUpdate) {
-            // La versione di prima si sta chiudendo: si aspetta che liberi il posto (al massimo un minuto).
+        if (afterUpdate || restarted) {
+            // La versione di prima (o la copia che si riavvia) si sta chiudendo: si aspetta che liberi il
+            // posto (al massimo un minuto).
             for (int i = 0; i < 240 && !free; ++i) {
                 CloseHandle(mutex);
                 Sleep(250);
@@ -80,7 +84,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int showCommand) {
     }
 
     AppPaths::ensureDirectoriesExist();
-    Log::info("Iris " + Updater::currentVersion() + (afterUpdate ? " (appena aggiornata)" : ""));
+    Log::info("Iris " + Updater::currentVersion() + (afterUpdate ? " (appena aggiornata)" : restarted ? " (riavviata)" : ""));
     Updater::cleanup();
     // Appena aggiornata: se l'exe installato non è la versione scaricata, quella non si riprova
     // (se no a ogni avvio Iris si reinstallerebbe da sola, in cerchio).

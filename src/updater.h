@@ -6,6 +6,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 // Aggiornamento automatico: le versioni nuove si pubblicano come release su
 // GitHub (pubblica.bat), con l'exe allegato. Iris controlla l'ultima release,
@@ -70,6 +71,15 @@ namespace Updater {
 
     // Mette newExe al posto del programma in uso e lo avvia: chi chiama deve poi uscire.
     bool install(const std::wstring& newExe, std::string& error);
+
+    // Il riavvio di Iris (versione Lite accesa o spenta): avvia di nuovo questo exe con --riavvio (la copia
+    // nuova aspetta che questa si chiuda) e la finestra visibile. Chi chiama deve poi uscire.
+    inline constexpr const wchar_t* kRestartArgument = L"--riavvio";
+    bool relaunch(std::string& error);
+    // Gli argomenti da passare alla copia nuova (senza il nome dell'exe), ognuno tra virgolette: senza
+    // --dopo-aggiornamento e --riavvio; forRestart toglie anche --avvio-windows (dopo un riavvio chiesto
+    // dalla finestra la finestra si vede). Pura: provata nei test.
+    std::wstring forwardedArguments(const std::vector<std::wstring>& args, bool forRestart);
 
     // All'avvio: toglie l'exe vecchio e gli scaricati che non servono più.
     void cleanup();

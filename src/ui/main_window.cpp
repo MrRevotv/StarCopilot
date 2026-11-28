@@ -194,7 +194,8 @@ namespace {
         Overlay::setOpacity(s.overlayOpacity);
         Overlay::setPosition(s.overlayX, s.overlayY);
         Overlay::setSize(s.overlaySize);
-        Overlay::setVisible(s.overlayEnabled && !HudHost::hiddenAll());
+        // La sfera è lo stato dell'assistente: nella versione Lite non c'è.
+        Overlay::setVisible(s.overlayEnabled && !g->engine->liteMode() && !HudHost::hiddenAll());
         OcrOverlay::setOpacity(s.ocrOverlayOpacity);
         OcrOverlay::setPosition(s.ocrOverlayX, s.ocrOverlayY);
         // Mining: riquadro e contorno della zona letta (fuori dalla zona, mai nella cattura).
@@ -320,7 +321,7 @@ namespace {
         n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
         n.uCallbackMessage = WM_APP_TRAY;
         n.hIcon = (HICON)LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
-        wcscpy_s(n.szTip, L"Iris \u2014 copilota di bordo");
+        wcscpy_s(n.szTip, g->engine->liteMode() ? L"Iris Lite \u2014 mining e diario di bordo" : L"Iris \u2014 copilota di bordo");
         Shell_NotifyIconW(NIM_DELETE, &n); // (Explorer riavviato: quella di prima non c'è più, ma per sicurezza)
         g->trayAdded = Shell_NotifyIconW(NIM_ADD, &n) != FALSE;
         if (g->trayAdded) {
@@ -657,7 +658,8 @@ namespace {
 
         resizeWebView();
         setWebViewVisible(windowShown()); // avviata con Windows: nascosta, la pagina non disegna niente
-        g->webview->Navigate((std::wstring(kHost) + L"index.html").c_str());
+        // La versione Lite: la pagina lo sa prima di disegnare (index.html?lite), niente lampo dell'interfaccia completa.
+        g->webview->Navigate((std::wstring(kHost) + (g->engine->liteMode() ? L"index.html?lite" : L"index.html")).c_str());
         if (GetForegroundWindow() == g->hwnd) controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
     }
 
@@ -825,8 +827,10 @@ namespace {
                 return 0;
             }
             if (g && wp == kMeterTimer) {
-                // La sfera fluttuante si muove sempre (anche con la finestra ridotta: è lì per il gioco).
-                Overlay::animate(orbMode(g->engine->status().state), g->engine->micLevel(), g->engine->voiceLevel(), g->engine->userSpeaking());
+                // La sfera fluttuante si muove sempre (anche con la finestra ridotta: è lì per il gioco). Lite: non c'è.
+                if (!g->engine->liteMode()) {
+                    Overlay::animate(orbMode(g->engine->status().state), g->engine->micLevel(), g->engine->voiceLevel(), g->engine->userSpeaking());
+                }
                 HudHost::onTimer();
                 if (g->bridge) g->bridge->onTimer();
             }
@@ -979,7 +983,7 @@ HWND create(HINSTANCE instance, Assistant& engine, UpdateManager& updates, int s
     x = std::clamp(x, (int)work.left, std::max((int)work.left, (int)work.right - width));
     y = std::clamp(y, (int)work.top, std::max((int)work.top, (int)work.bottom - height));
 
-    HWND hwnd = CreateWindowExW(0, kClassName, L"Iris", kStyle, x, y, width, height, nullptr, nullptr, instance, nullptr);
+    HWND hwnd = CreateWindowExW(0, kClassName, engine.liteMode() ? L"Iris Lite" : L"Iris", kStyle, x, y, width, height, nullptr, nullptr, instance, nullptr);
     if (!hwnd) {
         delete g;
         g = nullptr;
@@ -1009,7 +1013,8 @@ HWND create(HINSTANCE instance, Assistant& engine, UpdateManager& updates, int s
         });
     });
     applyOverlaySettings();
-    startAxis(hwnd);
+    // L'Axis Visualizer (server per OBS, overlay, apertura col gioco) solo nella versione completa.
+    if (!engine.liteMode()) startAxis(hwnd);
 
     // Area di notifica, ruota e pannelli sopra il gioco.
     g_msgTaskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");

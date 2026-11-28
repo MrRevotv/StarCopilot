@@ -92,19 +92,26 @@ namespace {
         return n.substr(prefix.size(), n.size() - prefix.size() - suffix.size());
     }
 
-    // Gli argomenti con cui è stato avviato questo programma (senza il nome e senza --dopo-aggiornamento).
-    std::wstring forwardedArguments() {
-        std::wstring out;
+    // Gli argomenti con cui è stato avviato questo programma (senza il nome), da passare alla copia nuova.
+    std::wstring ownArguments(bool forRestart) {
+        std::vector<std::wstring> args;
         int argc = 0;
         LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-        if (!argv) return out;
-        for (int i = 1; i < argc; ++i) {
-            if (lstrcmpiW(argv[i], L"--dopo-aggiornamento") == 0) continue;
-            out += L" \"" + std::wstring(argv[i]) + L"\"";
-        }
+        if (!argv) return {};
+        for (int i = 1; i < argc; ++i) args.push_back(argv[i]);
         LocalFree(argv);
-        return out;
+        return forwardedArguments(args, forRestart);
     }
+}
+
+std::wstring forwardedArguments(const std::vector<std::wstring>& args, bool forRestart) {
+    std::wstring out;
+    for (const std::wstring& a : args) {
+        if (lstrcmpiW(a.c_str(), L"--dopo-aggiornamento") == 0 || lstrcmpiW(a.c_str(), kRestartArgument) == 0) continue;
+        if (forRestart && lstrcmpiW(a.c_str(), L"--avvio-windows") == 0) continue; // (Autostart::kArgument)
+        out += L" \"" + a + L"\"";
+    }
+    return out;
 }
 
 std::string currentVersion() { return IRIS_VERSION_STRING; }
@@ -339,7 +346,7 @@ bool install(const std::wstring& newExe, std::string& error) {
         error = "impossibile mettere la versione nuova nella cartella del programma";
         return false;
     }
-    std::wstring cmd = L"\"" + exe + L"\" --dopo-aggiornamento" + forwardedArguments();
+    std::wstring cmd = L"\"" + exe + L"\" --dopo-aggiornamento" + ownArguments(false);
     const std::wstring dir = folderOf(exe);
     STARTUPINFOW si{ sizeof(si) };
     PROCESS_INFORMATION pi{};
@@ -353,6 +360,28 @@ bool install(const std::wstring& newExe, std::string& error) {
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     Log::info("Aggiornamento installato: avvio la versione nuova (" + TextUtils::wideToUtf8(newExe) + ")");
+    return true;
+}
+
+bool relaunch(std::string& error) {
+    const std::wstring exe = exePath();
+    if (exe.empty()) {
+        error = "non trovo il percorso del programma";
+        return false;
+    }
+    std::wstring cmd = L"\"" + exe + L"\" " + kRestartArgument + ownArguments(true);
+    const std::wstring dir = folderOf(exe);
+    STARTUPINFOW si{ sizeof(si) };
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.empty() ? nullptr : dir.c_str(), &si, &pi)) {
+        error = "il programma non si riavvia (errore " + std::to_string(GetLastError()) + ")";
+        return false;
+    }
+    // La copia nuova prende il primo piano quando questa si chiude (la finestra di adesso è davanti).
+    AllowSetForegroundWindow(pi.dwProcessId);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    Log::info("Riavvio di Iris: la copia nuova aspetta che questa si chiuda");
     return true;
 }
 
