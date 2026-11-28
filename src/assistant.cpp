@@ -126,10 +126,13 @@ namespace {
 
 Assistant::Assistant() {
     m_settings = AppSettings::load();
+    // La versione si decide qui, una volta: cambiarla dalle Impostazioni riavvia Iris (vedi WebBridge).
+    m_lite = m_settings.liteMode;
     m_status.text = "Avvio...";
     loadMemory();
-    // Prima che la finestra legga le impostazioni: la chat di gioco con quelle di Voice to Chat.
-    importVoiceToChat();
+    // Prima che la finestra legga le impostazioni: la chat di gioco con quelle di Voice to Chat
+    // (nella versione Lite la chat non c'è: si importa la prima volta che parte quella completa).
+    if (!m_lite) importVoiceToChat();
 }
 
 Assistant::~Assistant() {
@@ -150,7 +153,11 @@ void Assistant::notify(Event e) {
 // --- Avvio -----------------------------------------------------------------------
 
 void Assistant::start() {
-    if (m_worker.joinable()) return;
+    if (m_worker.joinable() || m_startup.joinable()) return;
+    if (m_lite) {
+        startLite();
+        return;
+    }
     m_game.load();
     AppSettings s = settings();
     // La telemetria del gioco: i tasti "interruttore" (armi, scudi, carrello...) guardano com'è la nave
@@ -179,7 +186,44 @@ void Assistant::start() {
         m_tts.chime(on ? TtsEngine::Chime::Confirm : TtsEngine::Chime::Error);
     });
 
-    // Il mining: letture col tasto o a voce, risultato a schermo (non serve il modello).
+    startMining();
+    applyMiningKeys(s);
+    m_refinery.load();
+    applyGameLog(s);
+
+    m_hotkeys.start();
+
+    // La chat di gioco, con i modelli di Iris.
+    GameChat::Host host;
+    host.settings = [this]() { return settings(); };
+    host.updateSettings = [this](const std::function<void(AppSettings&)>& change) { updateSettings(change); };
+    host.notify = [this](GameChat::Event e) {
+        switch (e) {
+        case GameChat::Event::History: notify(Event::ChatHistory); break;
+        case GameChat::Event::Screen: notify(Event::Screen); break;
+        case GameChat::Event::Filtered: notify(Event::Filtered); break;
+        case GameChat::Event::Status: break; // lo stato lo ricalcola refreshState
+        }
+    };
+    host.micLevel = [this]() { return m_audio.getCurrentLevel(); };
+    host.micOpen = [this]() { return m_audio.isOpen(); };
+    host.onWritten = [this](const std::string& heard, const std::string& written, bool typed) {
+        addEntry(Entry::Kind::Tool, std::string(typed ? "In chat: " : "Per la chat (non scritto, in primo piano c'era Iris): ") + written +
+                                        (written != heard ? "   (detto: «" + heard + "»)" : ""));
+    };
+    m_chat.start(std::move(host));
+
+    startVoice(s, true);
+
+    m_worker = std::thread(&Assistant::workerLoop, this);
+    m_speechThread = std::thread(&Assistant::speechLoop, this);
+    m_listenThread = std::thread(&Assistant::listenLoop, this);
+    m_startupRunning = true;
+    m_startup = std::thread(&Assistant::startupThread, this);
+}
+
+void Assistant::startMining() {
+    // Il mining: letture col tasto (o a voce, nella versione completa), risultato a schermo. Non serve il modello.
     MiningScanner::Host miningHost;
     miningHost.settings = [this]() { return settings(); };
     miningHost.notify = [this](MiningScanner::Event e) { notify(e == MiningScanner::Event::Data ? Event::MiningData : Event::Mining); };
@@ -210,48 +254,79 @@ void Assistant::start() {
         if (m_miningLog.add(e)) notify(Event::MiningLog);
     });
     m_mining.start(std::move(miningHost));
-    applyMiningKeys(s);
-    m_refinery.load();
-    applyGameLog(s);
+}
 
-    m_hotkeys.start();
-
-    // La chat di gioco, con i modelli di Iris.
-    GameChat::Host host;
-    host.settings = [this]() { return settings(); };
-    host.updateSettings = [this](const std::function<void(AppSettings&)>& change) { updateSettings(change); };
-    host.notify = [this](GameChat::Event e) {
-        switch (e) {
-        case GameChat::Event::History: notify(Event::ChatHistory); break;
-        case GameChat::Event::Screen: notify(Event::Screen); break;
-        case GameChat::Event::Filtered: notify(Event::Filtered); break;
-        case GameChat::Event::Status: break; // lo stato lo ricalcola refreshState
-        }
-    };
-    host.micLevel = [this]() { return m_audio.getCurrentLevel(); };
-    host.micOpen = [this]() { return m_audio.isOpen(); };
-    host.onWritten = [this](const std::string& heard, const std::string& written, bool typed) {
-        addEntry(Entry::Kind::Tool, std::string(typed ? "In chat: " : "Per la chat (non scritto, in primo piano c'era Iris): ") + written +
-                                        (written != heard ? "   (detto: «" + heard + "»)" : ""));
-    };
-    m_chat.start(std::move(host));
-
+void Assistant::startVoice(const AppSettings& s, bool neural) {
     m_tts.setVoice(s.voiceName);
     m_tts.setRate(s.speechRate);
     m_tts.setEffect(s.voiceEffect);
     m_tts.setOutputDevice(s.outputDeviceName);
-    m_tts.setNeuralVoice(&m_neural);
+    // Versione Lite: solo la voce di Windows (gli avvisi del mining, del diario e della raffineria) e i
+    // suoni di conferma; la voce neurale non si scarica e non si carica mai.
+    if (neural) m_tts.setNeuralVoice(&m_neural);
     m_tts.start();
+}
 
-    m_worker = std::thread(&Assistant::workerLoop, this);
-    m_speechThread = std::thread(&Assistant::speechLoop, this);
-    m_listenThread = std::thread(&Assistant::listenLoop, this);
+// --- Versione Lite ----------------------------------------------------------------
+
+namespace {
+    constexpr const char* kLiteReady = "Versione Lite: mining, ruota e diario di bordo pronti.";
+}
+
+void Assistant::startLite() {
+    const AppSettings s = settings();
+    Log::info("Versione Lite: mining (OCR), ruota, diario di bordo e raffineria. Niente ascolto, modelli, voce neurale, "
+              "comandi di gioco, chat, telemetria, Axis Visualizer e sfera");
+    startMining();
+    applyMiningKeys(s);
+    m_refinery.load();
+    applyGameLog(s);
+    m_hotkeys.start(); // solo i tasti del mining e della ruota: niente tasti per parlare né per la chat
+    startVoice(s, false);
     m_startupRunning = true;
-    m_startup = std::thread(&Assistant::startupThread, this);
+    m_startup = std::thread(&Assistant::liteStartupThread, this);
+}
+
+void Assistant::liteStartupThread() {
+    struct Done {
+        std::atomic<bool>& flag;
+        ~Done() { flag = false; }
+    } done{ m_startupRunning };
+
+    setStatus(State::Starting, "Avvio della versione Lite...");
+    if (!AppPaths::ensureDirectoriesExist()) {
+        setStatus(State::Error, "Impossibile creare la cartella %appdata%\\Iris");
+        return;
+    }
+    // L'OCR del mining (PP-OCR, quello di Citizen Assistant) è l'unica cosa da scaricare: 24 MB, una volta
+    // sola. Se non si scarica il mining legge con l'OCR di Windows, come nella versione completa.
+    if (!PpOcr::filesPresent() && !m_stopping) {
+        setStatus(State::Starting, "Scarico l'OCR del mining (circa 24 MB)...");
+        auto lastUpdate = Clock::now() - std::chrono::seconds(1);
+        std::string error;
+        const bool ok = PpOcr::ensureFiles(
+            [&](long long doneBytes, long long total) {
+                const auto now = Clock::now();
+                if (now - lastUpdate < std::chrono::milliseconds(250) || total <= 0) return;
+                lastUpdate = now;
+                setStatus(State::Starting, "Scarico l'OCR del mining: " + std::to_string(doneBytes * 100 / total) + "%");
+            },
+            &m_stopping, error);
+        if (ok) {
+            std::string loadError;
+            if (!PpOcr::load(loadError)) Log::warn("OCR del mining: " + loadError);
+        } else if (!m_stopping) {
+            Log::warn("OCR del mining non scaricato (" + error + "): resta l'OCR di Windows");
+        }
+        notify(Event::Mining); // la pagina Mining dice con che cosa legge
+    }
+    if (m_stopping) return;
+    setStatus(State::Idle, kLiteReady);
+    Log::info("Iris Lite pronta");
 }
 
 void Assistant::retryStart() {
-    if (m_stopping || m_ready || m_startupRunning) return;
+    if (m_lite || m_stopping || m_ready || m_startupRunning) return; // (la versione Lite non ha modelli da riprovare)
     if (m_startup.joinable()) m_startup.join();
     m_startupRunning = true;
     m_startup = std::thread(&Assistant::startupThread, this);
@@ -643,16 +718,7 @@ void Assistant::updateSettings(const std::function<void(AppSettings&)>& change) 
 }
 
 void Assistant::applyChanges(const AppSettings& before, const AppSettings& after) {
-    if (!(before.triggers == after.triggers)) m_hotkeys.setTalkTriggers(after.triggers);
-    if (!(before.chatTriggers == after.chatTriggers) || before.chatEnabled != after.chatEnabled) {
-        m_hotkeys.setChatTriggers(after.chatEnabled ? after.chatTriggers : std::vector<TalkTrigger>{});
-    }
-    const bool screenChanged = before.ocrEnabled != after.ocrEnabled || before.ocrRegionX != after.ocrRegionX ||
-                               before.ocrRegionY != after.ocrRegionY || before.ocrRegionW != after.ocrRegionW ||
-                               before.ocrRegionH != after.ocrRegionH || before.ocrRegionAngle != after.ocrRegionAngle ||
-                               before.ocrTargetLanguageIndex != after.ocrTargetLanguageIndex ||
-                               before.ocrMaxMessages != after.ocrMaxMessages || before.chatFilterTag != after.chatFilterTag;
-    if (screenChanged) m_chat.screenSettingsChanged(after.ocrEnabled);
+    // Mining, ruota e diario di bordo: in tutte e due le versioni.
     const bool miningKeys = !(before.miningScanTriggers == after.miningScanTriggers) || !(before.miningManualTriggers == after.miningManualTriggers) ||
                             !(before.miningBorderTriggers == after.miningBorderTriggers) ||
                             !(before.miningToggleTriggers == after.miningToggleTriggers) || before.miningEnabled != after.miningEnabled;
@@ -668,11 +734,28 @@ void Assistant::applyChanges(const AppSettings& before, const AppSettings& after
                             before.miningRegionH != after.miningRegionH;
     if (miningLoop) m_mining.settingsChanged();
     if (before.miningEnabled && !after.miningEnabled) m_mining.cancelManualInput();
-    if (before.micGain != after.micGain) m_audio.setGain(after.micGain);
+    // La voce di Windows (nella versione Lite solo per gli avvisi).
     if (before.voiceName != after.voiceName) m_tts.setVoice(after.voiceName);
     if (before.speechRate != after.speechRate) m_tts.setRate(after.speechRate);
     if (before.voiceEffect != after.voiceEffect) m_tts.setEffect(after.voiceEffect);
     if (before.outputDeviceName != after.outputDeviceName) m_tts.setOutputDevice(after.outputDeviceName);
+    if (m_lite) {
+        // Niente ascolto, modelli, voce neurale, chat di gioco né telemetria da rimettere a posto.
+        if (before.speechEnabled && !after.speechEnabled) m_tts.stop();
+        return;
+    }
+
+    if (!(before.triggers == after.triggers)) m_hotkeys.setTalkTriggers(after.triggers);
+    if (!(before.chatTriggers == after.chatTriggers) || before.chatEnabled != after.chatEnabled) {
+        m_hotkeys.setChatTriggers(after.chatEnabled ? after.chatTriggers : std::vector<TalkTrigger>{});
+    }
+    const bool screenChanged = before.ocrEnabled != after.ocrEnabled || before.ocrRegionX != after.ocrRegionX ||
+                               before.ocrRegionY != after.ocrRegionY || before.ocrRegionW != after.ocrRegionW ||
+                               before.ocrRegionH != after.ocrRegionH || before.ocrRegionAngle != after.ocrRegionAngle ||
+                               before.ocrTargetLanguageIndex != after.ocrTargetLanguageIndex ||
+                               before.ocrMaxMessages != after.ocrMaxMessages || before.chatFilterTag != after.chatFilterTag;
+    if (screenChanged) m_chat.screenSettingsChanged(after.ocrEnabled);
+    if (before.micGain != after.micGain) m_audio.setGain(after.micGain);
     if (before.wakeWordEnabled != after.wakeWordEnabled) m_audio.setStreaming(after.wakeWordEnabled);
     if (before.gpuMemoryLimitMb != after.gpuMemoryLimitMb || before.llmModelFile != after.llmModelFile) reloadModels();
     if (before.neuralVoice != after.neuralVoice || before.neuralVoiceFile != after.neuralVoiceFile) {

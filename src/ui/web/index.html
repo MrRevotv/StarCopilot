@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Iris</title>
 <link rel="stylesheet" href="app.css">
+<!-- La versione Lite (index.html?lite) si sa prima di disegnare: niente lampo dell'interfaccia completa. -->
+<script>window.LITE = /[?&]lite(?:[=&]|$)/.test(location.search); if (window.LITE) document.documentElement.classList.add("lite");</script>
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
@@ -19,25 +21,25 @@
         <circle cx="20" cy="20" r="12" class="ring"/>
       </svg>
       <div>
-        <div class="brand-name">IRIS</div>
-        <div class="brand-sub">Copilota di bordo · <span id="version">—</span></div>
+        <div class="brand-name">IRIS<span class="brand-tag" data-lite>LITE</span></div>
+        <div class="brand-sub"><span data-full>Copilota di bordo</span><span data-lite>Mining e diario</span> · <span id="version">—</span></div>
       </div>
     </div>
 
     <nav class="nav" id="nav">
-      <div class="nav-group">Ponte</div>
-      <button class="nav-item" data-page="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Iris</span></button>
+      <div class="nav-group" data-full>Ponte</div>
+      <button class="nav-item" data-page="home" data-full><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Iris</span></button>
       <div class="nav-group">Operazioni</div>
-      <button class="nav-item" data-page="game"><svg viewBox="0 0 24 24"><path d="M12 2l4 9-4 11-4-11z"/><path d="M8 11H3l5 4M16 11h5l-5 4"/></svg><span>Star Citizen</span><i class="nav-led" id="led-game"></i></button>
+      <button class="nav-item" data-page="game" data-full><svg viewBox="0 0 24 24"><path d="M12 2l4 9-4 11-4-11z"/><path d="M8 11H3l5 4M16 11h5l-5 4"/></svg><span>Star Citizen</span><i class="nav-led" id="led-game"></i></button>
       <button class="nav-item" data-page="mining"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 18 3-18"/></svg><span>Mining</span></button>
-      <button class="nav-item" data-page="axis"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M12 3v18M3 12h18"/><circle cx="15.5" cy="8.5" r="2.2"/></svg><span>Axis Visualizer</span><i class="nav-led" id="led-axis"></i></button>
+      <button class="nav-item" data-page="axis" data-full><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M12 3v18M3 12h18"/><circle cx="15.5" cy="8.5" r="2.2"/></svg><span>Axis Visualizer</span><i class="nav-led" id="led-axis"></i></button>
       <button class="nav-item" data-page="log"><svg viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6z"/><path d="M9 8h7M9 12h7M9 16h4"/><path d="M6 3v18"/></svg><span>Diario di bordo</span><i class="nav-led" id="led-log"></i></button>
-      <div class="nav-group">Comunicazioni</div>
-      <button class="nav-item" data-page="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Chat di gioco</span></button>
-      <button class="nav-item" data-page="screen"><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/><path d="M7 10h10M7 14h6"/></svg><span>Traduzione chat</span></button>
-      <button class="nav-item" data-page="filtered"><svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg><span>Messaggi filtrati</span><i class="nav-count" id="count-filtered"></i></button>
+      <div class="nav-group" data-full>Comunicazioni</div>
+      <button class="nav-item" data-page="chat" data-full><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Chat di gioco</span></button>
+      <button class="nav-item" data-page="screen" data-full><svg viewBox="0 0 24 24"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/><path d="M7 10h10M7 14h6"/></svg><span>Traduzione chat</span></button>
+      <button class="nav-item" data-page="filtered" data-full><svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg><span>Messaggi filtrati</span><i class="nav-count" id="count-filtered"></i></button>
       <div class="nav-group">Sistema</div>
-      <button class="nav-item" data-page="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Ascolto e voce</span></button>
+      <button class="nav-item" data-page="voice" data-full><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Ascolto e voce</span></button>
       <button class="nav-item" data-page="settings"><svg viewBox="0 0 24 24"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3.5"/></svg><span>Impostazioni</span><i class="nav-led amber" id="led-update"></i></button>
     </nav>
 
@@ -161,7 +163,7 @@ server.game.telemetry.enabled = 1</pre>
         <div class="panel span-2">
           <div class="panel-title">Lettura</div>
           <div class="reading" id="mining-last"><span class="reading-label">Ultima lettura</span><span class="reading-value">—</span></div>
-          <div class="row"><div class="row-text"><b>Mining attivo</b><small>Tasti, voce («Iris, che minerale è?») e risultato a schermo.</small></div><label class="switch"><input type="checkbox" data-set="miningEnabled"><i></i></label></div>
+          <div class="row"><div class="row-text"><b>Mining attivo</b><small><span data-full>Tasti, voce («Iris, che minerale è?») e risultato a schermo.</span><span data-lite>Tasti, ruota e risultato a schermo.</span></small></div><label class="switch"><input type="checkbox" data-set="miningEnabled"><i></i></label></div>
           <div class="row"><div class="row-text"><b>Zona da leggere</b><small id="mining-region">Nessuna zona scelta.</small></div><button class="btn primary" data-action="chooseMiningRegion">Scegli la zona</button></div>
           <div class="row"><div class="row-text"><b>Contorno della zona sul gioco</b><small>Sta fuori dalla zona: non viene mai letto.</small></div><label class="switch"><input type="checkbox" data-set="miningShowBorder"><i></i></label></div>
           <div class="row"><div class="row-text"><b>Lettura continua</b><small>Ogni secondo, solo con Star Citizen in primo piano.</small></div><label class="switch"><input type="checkbox" data-set="miningAuto"><i></i></label></div>
@@ -173,7 +175,7 @@ server.game.telemetry.enabled = 1</pre>
 
         <div class="panel span-2" id="mlog-panel">
           <div class="panel-title">Registro delle scansioni <span class="panel-meta">file JSON sul desktop, pronto per il sito</span></div>
-          <div class="row"><div class="row-text"><b>Registra le scansioni</b><small id="mlog-state">Ogni roccia letta (tasto, lettura continua, voce, tastierino, ruota) finisce nel registro. Alla fine ti chiedo il luogo e la qualità media e salvo il file sul desktop.</small></div><label class="switch"><input type="checkbox" id="mlog-switch"><i></i></label></div>
+          <div class="row"><div class="row-text"><b>Registra le scansioni</b><small id="mlog-state">Ogni roccia letta (tasto, lettura continua, <span data-full>voce, </span>tastierino, ruota) finisce nel registro. Alla fine ti chiedo il luogo e la qualità media e salvo il file sul desktop.</small></div><label class="switch"><input type="checkbox" id="mlog-switch"><i></i></label></div>
           <div class="mlog-live hidden" id="mlog-live">
             <div class="mlog-stats" id="mlog-stats"></div>
             <div class="mlog-totals" id="mlog-totals"></div>
@@ -211,7 +213,7 @@ server.game.telemetry.enabled = 1</pre>
             <label class="grow"><span>Nota</span><input type="text" name="note" maxlength="60" placeholder="Quantanium, 32 SCU"></label>
             <button class="btn primary" type="submit">Avvia</button>
           </form>
-          <div class="row"><div class="row-text"><b>Avvisa a voce quando è pronto</b><small>Anche a finestra chiusa. A voce: «Iris, raffineria a Levski tra 3 ore e 20».</small></div><label class="switch"><input type="checkbox" data-set="refinerySpeak"><i></i></label></div>
+          <div class="row"><div class="row-text"><b>Avvisa a voce quando è pronto</b><small><span data-full>Anche a finestra chiusa. A voce: «Iris, raffineria a Levski tra 3 ore e 20».</span><span data-lite>Anche a finestra chiusa, con la voce di Windows (Impostazioni › Avvisi a voce). Spento: solo un suono.</span></small></div><label class="switch"><input type="checkbox" data-set="refinerySpeak"><i></i></label></div>
           <div class="btn-row"><button class="btn small" id="refinery-clear">Togli i pronti</button></div>
         </div>
 
@@ -282,7 +284,7 @@ server.game.telemetry.enabled = 1</pre>
         </div>
 
         <div class="panel log-body">
-          <div class="panel-title">Missioni <span class="panel-meta">«Iris, che missioni ho?»</span></div>
+          <div class="panel-title">Missioni <span class="panel-meta" data-full>«Iris, che missioni ho?»</span></div>
           <div class="missions" id="log-contracts"></div>
           <div class="panel-title sub">Obiettivi</div>
           <div class="objectives" id="log-objectives"></div>
@@ -314,7 +316,7 @@ server.game.telemetry.enabled = 1</pre>
           <div class="panel-title">Sopra il gioco</div>
           <p class="note first">Missioni e Diario stanno anche nella ruota: premi il suo tasto in gioco (Shift+Tab di base) e apri i pannelli che ti servono. Si mettono in alto uno accanto all'altro; se li trascini, la volta dopo tornano dove li hai lasciati.</p>
           <div class="btn-row"><button class="btn log-bar-show">Mostra la ruota</button></div>
-          <p class="note">A voce: «Iris, che missioni ho?», «Iris, sono in zona di armistizio?», «Iris, come sto?».</p>
+          <p class="note" data-full>A voce: «Iris, che missioni ho?», «Iris, sono in zona di armistizio?», «Iris, come sto?».</p>
         </div>
       </div>
     </section>
@@ -548,41 +550,52 @@ server.game.telemetry.enabled = 1</pre>
     <!-- ------------------------------------------------------------- Impostazioni -->
     <section class="page" data-page="settings">
       <header class="page-head">
-        <div><h1>Impostazioni</h1><p>Tu, l'avvio, la ruota, il cervello di Iris, la sfera e gli aggiornamenti.</p></div>
+        <div><h1>Impostazioni</h1><p><span data-full>Tu, l'avvio, la ruota, il cervello di Iris, la sfera e gli aggiornamenti.</span><span data-lite>La versione, l'avvio, la ruota, gli avvisi a voce e gli aggiornamenti.</span></p></div>
+        <div class="head-chips"><span class="chip" id="edition-chip">—</span></div>
       </header>
       <div class="grid">
+        <div class="panel span-2 edition">
+          <div class="panel-title">Versione <span class="panel-meta">lo stesso programma, due modi di usarlo</span></div>
+          <div class="row"><div class="row-text"><b>Versione Lite</b><small id="edition-note">—</small></div><label class="switch"><input type="checkbox" id="lite-switch" aria-describedby="edition-note"><i></i></label></div>
+          <div class="edition-lists">
+            <div class="edition-col in"><span class="field-label">Nella Lite</span><p>Mining con l'OCR · ruota · registro delle scansioni · raffineria · diario di bordo · avvisi con la voce di Windows</p></div>
+            <div class="edition-col out"><span class="field-label">Solo nella completa</span><p>Assistente vocale e modelli · comandi di gioco · chat e traduzione · Axis Visualizer · sfera</p></div>
+          </div>
+        </div>
+
         <div class="panel">
           <div class="panel-title">Tu</div>
           <form class="inline-form" id="name-form">
             <input type="text" maxlength="60" placeholder="Il tuo nome (come ti chiama Iris)">
             <button class="btn primary" type="submit">Salva</button>
           </form>
-          <div class="field"><span class="field-label">Quanto parla</span>
+          <p class="note first" data-lite>Il nome va nel registro delle scansioni, se il diario di bordo non conosce quello che usi nel gioco.</p>
+          <div class="field" data-full><span class="field-label">Quanto parla</span>
             <select data-set="replyStyle">
               <option value="intere">Frasi intere, sempre</option>
               <option value="gioco">Brevi mentre giochi, intere il resto del tempo</option>
               <option value="brevi">Brevi, sempre</option>
             </select>
           </div>
-          <p class="note">Brevi: poche parole, niente cortesie; i comandi di gioco confermano con una parola («Rotta impostata.») o solo con un suono.</p>
-          <div class="row"><div class="row-text"><b>Memoria</b><small id="memory-count">—</small></div><button class="btn" data-action="openMemory">Apri la memoria</button></div>
-          <p class="note">«Iris, ricordati che…»: lo scrive in memoria.txt e lo saprà anche le prossime volte.</p>
+          <p class="note" data-full>Brevi: poche parole, niente cortesie; i comandi di gioco confermano con una parola («Rotta impostata.») o solo con un suono.</p>
+          <div class="row" data-full><div class="row-text"><b>Memoria</b><small id="memory-count">—</small></div><button class="btn" data-action="openMemory">Apri la memoria</button></div>
+          <p class="note" data-full>«Iris, ricordati che…»: lo scrive in memoria.txt e lo saprà anche le prossime volte.</p>
         </div>
 
         <div class="panel">
           <div class="panel-title">Avvio</div>
           <div class="row"><div class="row-text"><b>Avvia Iris con Windows</b><small id="autostart-note">Parte nascosta nell'area di notifica, pronta per quando giochi.</small></div><label class="switch"><input type="checkbox" id="autostart"><i></i></label></div>
           <div class="row"><div class="row-text"><b>La X la nasconde nell'area di notifica</b><small>Iris resta attiva: tasti, ruota, avvisi. Per chiuderla: tasto destro sull'icona › Esci.</small></div><label class="switch"><input type="checkbox" data-set="closeToTray"><i></i></label></div>
-          <div class="row"><div class="row-text"><b>Saluto all'avvio</b><small>«Sistemi online, sono pronta» quando i modelli sono caricati.</small></div><label class="switch"><input type="checkbox" data-set="greetOnStart"><i></i></label></div>
+          <div class="row" data-full><div class="row-text"><b>Saluto all'avvio</b><small>«Sistemi online, sono pronta» quando i modelli sono caricati.</small></div><label class="switch"><input type="checkbox" data-set="greetOnStart"><i></i></label></div>
         </div>
 
         <div class="panel">
           <div class="panel-title">Ruota nel gioco</div>
-          <div class="row"><div class="row-text"><b>Ruota di Iris</b><small>Si apre al centro dello schermo col suo tasto e porta Iris davanti al gioco: il cursore si libera da solo. Punta una voce col mouse e clicca: mining, registro, raffineria, missioni, diario, traduzione, assi, sfera.</small></div><label class="switch"><input type="checkbox" data-set="quickBarEnabled"><i></i></label></div>
+          <div class="row"><div class="row-text"><b>Ruota di Iris</b><small>Si apre al centro dello schermo col suo tasto e porta Iris davanti al gioco: il cursore si libera da solo. Punta una voce col mouse e clicca: mining, registro, raffineria, missioni, diario<span data-full>, traduzione, assi, sfera</span>.</small></div><label class="switch"><input type="checkbox" data-set="quickBarEnabled"><i></i></label></div>
           <div class="row"><div class="row-text"><b>Solo con Star Citizen davanti</b><small>Il tasto apre la ruota solo mentre giochi: negli altri programmi Shift+Tab resta libero.</small></div><label class="switch"><input type="checkbox" data-set="wheelGameOnly"><i></i></label></div>
           <div class="keys-table" id="bar-keys"></div>
           <div class="btn-row"><button class="btn" id="bar-show">Mostra la ruota</button></div>
-          <p class="note">Per tornare al gioco: di nuovo il tasto, Esc, il tasto destro o un clic al centro della ruota. Serve il gioco in finestra senza bordi: a schermo intero potrebbe ridursi a icona quando Iris passa davanti. «Nascondi tutto» toglie ruota, pannelli, sfera e overlay finché non lo ripremi.</p>
+          <p class="note">Per tornare al gioco: di nuovo il tasto, Esc, il tasto destro o un clic al centro della ruota. Serve il gioco in finestra senza bordi: a schermo intero potrebbe ridursi a icona quando Iris passa davanti. «Nascondi tutto» toglie ruota, pannelli<span data-full>, sfera</span> e overlay finché non lo ripremi.</p>
         </div>
 
         <div class="panel">
@@ -601,7 +614,14 @@ server.game.telemetry.enabled = 1</pre>
           <pre class="notes hidden" id="update-notes"></pre>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-lite>
+          <div class="panel-title">Avvisi a voce</div>
+          <div class="row"><div class="row-text"><b>Avvisi a voce</b><small>Raffineria pronta, minerale trovato, contratti e salute dal diario: con la voce di Windows, senza modelli. Quali avvisi, lo scegli nelle pagine Mining e Diario di bordo.</small></div><label class="switch"><input type="checkbox" data-set="speechEnabled"><i></i></label></div>
+          <div class="field"><span class="field-label">Voce di Windows</span><div class="inline-form"><select id="lite-voice-select" aria-label="Voce di Windows"></select><button class="btn" data-action="testVoice">Prova</button></div></div>
+          <label class="field"><span class="field-label">Dove parla</span><select id="lite-output-select"></select></label>
+        </div>
+
+        <div class="panel" data-full>
           <div class="panel-title">Cervello e scheda video</div>
           <label class="field"><span class="field-label">Memoria della scheda video per i modelli</span>
             <select data-set="gpuMemoryLimitMb" data-num>
@@ -617,7 +637,7 @@ server.game.telemetry.enabled = 1</pre>
           <p class="note">Se un gioco scatta, abbassa il limite: la parte del modello che non ci sta va sul processore (risposte più lente). I modelli si ricaricano in qualche secondo.</p>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-full>
           <div class="panel-title">Sfera sopra i giochi</div>
           <div class="row"><div class="row-text"><b>Mostra la sfera</b><small>Si accende quando ti ascolta, gira ambra quando pensa, pulsa quando parla, diventa rossa se qualcosa non va. I clic la attraversano.</small></div><label class="switch"><input type="checkbox" data-set="overlayEnabled"><i></i></label></div>
           <div data-slider="overlaySize"></div>
@@ -628,7 +648,7 @@ server.game.telemetry.enabled = 1</pre>
           </div>
         </div>
 
-        <div class="panel span-2">
+        <div class="panel span-2 files-panel">
           <div class="panel-title">File</div>
           <div class="btn-row">
             <button class="btn" data-action="openDataFolder">Cartella dei dati</button>

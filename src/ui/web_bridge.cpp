@@ -215,6 +215,16 @@ void WebBridge::sendAll() {
     sendLists();
     sendSettings();
     sendStatus();
+    if (m_engine.liteMode()) {
+        // Versione Lite: solo mining, diario di bordo, raffineria, registro delle scansioni e aggiornamenti.
+        sendMining();
+        sendMiningData();
+        sendUpdate();
+        sendGameLog();
+        sendRefinery();
+        sendMiningLog();
+        return;
+    }
     sendConversation();
     sendChatHistory();
     sendChatNotice();
@@ -234,6 +244,7 @@ void WebBridge::sendAll() {
 void WebBridge::sendSettings() {
     const AppSettings s = m_engine.settings();
     json j;
+    j["liteMode"] = s.liteMode; // quella scelta (quella in uso adesso è "lite" in "lists")
     j["userName"] = s.userName;
     // Ascolto
     j["wakeWordEnabled"] = s.wakeWordEnabled;
@@ -369,6 +380,7 @@ void WebBridge::sendLists() {
     for (const auto& p : NeuralVoice::presets()) neuralVoices.push_back({ { "id", p.id }, { "label", p.label } });
     j["neuralVoices"] = neuralVoices;
     j["version"] = Updater::currentVersion();
+    j["lite"] = m_engine.liteMode(); // la versione in uso (la pagina lo sa già da index.html?lite)
     send("lists", dump(j));
 }
 
@@ -523,9 +535,11 @@ void WebBridge::pageGone() {
 
 void WebBridge::onTimer() {
     ++m_ticks;
-    // L'overlay degli assi si apre e si chiude col gioco anche a finestra ridotta.
-    if (m_ticks % 60 == 0) axisCheckGames();
-    axisTickCapture();
+    // L'overlay degli assi si apre e si chiude col gioco anche a finestra ridotta (non nella versione Lite).
+    if (!m_engine.liteMode()) {
+        if (m_ticks % 60 == 0) axisCheckGames();
+        axisTickCapture();
+    }
     if (!m_ready || !IsWindowVisible(m_window) || IsIconic(m_window)) return;
     if (m_page == "axis") axisTickPreviews();
     // Le barre del microfono e la sfera: solo nelle pagine che le mostrano.
@@ -704,6 +718,20 @@ void WebBridge::handle(const std::string& action, const void* messagePtr) {
         if (m_page == "chat") sendChatNotice();
     } else if (action == "set") {
         if (m.contains("v")) setSetting(str(m, "k"), &m["v"]);
+    } else if (action == "setLiteMode") {
+        // Versione Lite accesa o spenta: si salva e Iris si riavvia (la copia nuova parte nell'altra versione).
+        const bool on = m.value("on", false);
+        m_engine.updateSettings([&](AppSettings& s) { s.liteMode = on; });
+        if (on == m_engine.liteMode()) return; // già così (cambiata e rimessa prima del riavvio)
+        Log::info(on ? "Versione Lite scelta dall'utente: riavvio Iris" : "Versione completa scelta dall'utente: riavvio Iris");
+        std::string error;
+        if (Updater::relaunch(error)) {
+            PostMessageW(m_window, WM_CLOSE, 0, 0); // chiude davvero (non nell'area di notifica)
+        } else {
+            toast("Iris non si è riavviata da sola (" + error + "): chiudila e riaprila per passare alla versione " +
+                      (on ? "Lite." : "completa."),
+                  false);
+        }
     }
     // --- Iris
     else if (action == "sendText") {

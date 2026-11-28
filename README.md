@@ -24,6 +24,16 @@ bordi. *Nascondi tutto* (Num *, o dal menu dell'icona nell'area di notifica) tog
 pannelli, sfera e overlay (anche la chat tradotta e il riquadro del mining che arrivano dopo) finché non lo
 ripremi. Esclusi dalle catture (OBS, OCR).
 
+**Versione Lite** (Impostazioni › Versione): si scarica sempre lo stesso exe completo, ma con *Versione Lite*
+accesa Iris fa solo **mining** (OCR della signature, riquadro, tastierino, tabella, sconosciute, registro delle
+scansioni), **ruota** e **diario di bordo** (con raffineria e missioni). Non partono l'assistente (ascolto,
+whisper, Qwen, voce neurale: nessun modello caricato né scaricato, scheda video libera), i comandi di gioco, la
+chat e la traduzione, la telemetria, l'Axis Visualizer e la sfera. L'interfaccia diventa minima: solo le pagine
+*Mining*, *Diario di bordo* e *Impostazioni*, e nella ruota solo Mining, Registro, Raffineria, Missioni, Diario e
+Iris. Gli avvisi a voce (raffineria pronta, minerale, diario) usano la voce di Windows. Accenderla o spegnerla
+chiede conferma e riavvia Iris da sola (`--riavvio`: la copia nuova aspetta che quella di prima si chiuda);
+l'unica cosa da scaricare nella Lite è PP-OCR (24 MB). Impostazione `liteMode` in `settings.cfg`.
+
 **Avvio con Windows** (Impostazioni › Avvio): Iris parte nascosta nell'area di notifica (chiave Run
 dell'utente, niente permessi da amministratore). La X la nasconde lì (tasto destro sull'icona › Esci per
 chiuderla); aprirla di nuovo mostra quella già attiva. Il saluto all'avvio è spento di base. Se appena

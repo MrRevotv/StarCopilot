@@ -54,6 +54,8 @@ namespace {
     }
 
     // Le voci della ruota, in senso orario dall'alto: il mining, le informazioni di gioco, gli overlay, Iris.
+    // Versione Lite: solo mining, registro, raffineria, missioni, diario e la finestra (niente traduzione,
+    // assi e sfera, che lì non ci sono).
     void updateBar() {
         const AppSettings s = g.engine->settings();
         const Assistant::Status st = g.engine->status();
@@ -97,6 +99,10 @@ namespace {
               s.overlayEnabled ? L"VISIBILE" : L"NASCOSTA", s.overlayEnabled ? 1 : 4 },
             { "iris", L"IRIS", L"Apri la finestra di Iris: impostazioni, mining, traduzione, diario", false, true, L"APRI", 6 },
         };
+        if (g.engine->liteMode()) {
+            b.erase(std::remove_if(b.begin(), b.end(), [](const QuickBar::Button& x) { return x.id == "chat" || x.id == "axis" || x.id == "orb"; }), b.end());
+            b.back().hint = L"Apri la finestra di Iris Lite: mining, diario di bordo, impostazioni";
+        }
         QuickBar::setButtons(b, keyText(s.quickBarTriggers), status, tone);
     }
 
@@ -128,8 +134,12 @@ namespace {
         const auto jobs = g.engine->refinery().jobs();
         if (jobs.empty()) {
             rows.push_back({ L"Nessun ordine in lavorazione.", L"", 4 });
-            rows.push_back({ L"Aggiungili dalla pagina Mining o a voce:", L"", 4 });
-            rows.push_back({ L"«Iris, raffineria tra 3 ore e 20»", L"", 4 });
+            if (g.engine->liteMode()) {
+                rows.push_back({ L"Aggiungili dalla pagina Mining di Iris.", L"", 4 });
+            } else {
+                rows.push_back({ L"Aggiungili dalla pagina Mining o a voce:", L"", 4 });
+                rows.push_back({ L"«Iris, raffineria tra 3 ore e 20»", L"", 4 });
+            }
         }
         for (const auto& j : jobs) {
             std::wstring name = w(j.place.empty() ? "Ordine" : j.place);

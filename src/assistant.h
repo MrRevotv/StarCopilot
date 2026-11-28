@@ -79,6 +79,12 @@ public:
     void retryStart();
     void shutdown();
 
+    // Versione Lite (AppSettings::liteMode, letta all'avvio): solo mining (OCR), ruota, diario di bordo e
+    // raffineria. Non partono ascolto, modelli (whisper, Qwen, voce neurale), comandi di gioco, chat di
+    // gioco e telemetria; gli avvisi a voce usano la voce di Windows. Cambiare l'impostazione riavvia Iris:
+    // questo resta com'era all'avvio.
+    bool liteMode() const { return m_lite; }
+
     Status status() const;
     bool isReady() const { return m_ready.load(); }
     std::vector<Entry> conversation() const;
@@ -155,6 +161,12 @@ private:
 
     // Avvio e modelli
     void startupThread();
+    // La versione Lite: mining, ruota, diario di bordo e voce di Windows, poi solo l'OCR del mining da scaricare.
+    void startLite();
+    void liteStartupThread();
+    // In tutte e due le versioni: il mining (letture, registro delle scansioni) e la voce (neural: anche Qwen3-TTS).
+    void startMining();
+    void startVoice(const AppSettings& s, bool neural);
     bool ensureModel(const std::wstring& url, const std::wstring& path, bool gguf, long long minBytes, const char* label, int index,
                      int total = 3);
     bool loadModels();
@@ -239,6 +251,7 @@ private:
     std::deque<Entry> m_entries;
     size_t m_firstEntryId = 0; // id della prima voce in m_entries (le vecchie si tolgono)
     AppSettings m_settings;
+    bool m_lite = false; // versione Lite: decisa nel costruttore, prima di qualunque thread
     std::vector<std::string> m_memory;
     std::string m_gpuSummary;
     std::string m_lastHeard;

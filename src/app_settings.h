@@ -7,6 +7,13 @@
 
 // Impostazioni salvate in %appdata%\Iris\settings.cfg (testo, "chiave=valore", UTF-8).
 struct AppSettings {
+    // --- Versione -------------------------------------------------------------------
+    // Versione Lite (dalle Impostazioni): solo mining (OCR), ruota e diario di bordo con la raffineria.
+    // Niente assistente (ascolto, modelli, voce neurale), comandi di gioco, chat, telemetria, Axis
+    // Visualizer e sfera; l'interfaccia diventa minima. Si scarica sempre lo stesso exe completo: questa
+    // impostazione decide come parte, e cambiarla riavvia Iris (vedi Assistant::liteMode).
+    bool liteMode = false;
+
     // --- Tu ---------------------------------------------------------------------
     std::string userName;     // come ti chiama Iris (vuoto = non usa il nome)
 

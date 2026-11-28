@@ -213,6 +213,7 @@ AppSettings AppSettings::parse(const std::string& content) {
         else if (key == "gameLogSpeakZones") s.gameLogSpeakZones = toBool(v);
         else if (key == "gameLogSpeakParty") s.gameLogSpeakParty = toBool(v);
         else if (key == "refinerySpeak") s.refinerySpeak = toBool(v);
+        else if (key == "liteMode") s.liteMode = toBool(v);
         else if (key == "quickBarTrigger" || key == "hideAllTrigger") {
             TalkTrigger t;
             if (!parseTrigger(v, t)) continue;
@@ -395,6 +396,7 @@ std::string AppSettings::serialize() const {
     o << "gameLogSpeakZones=" << (gameLogSpeakZones ? 1 : 0) << "\n";
     o << "gameLogSpeakParty=" << (gameLogSpeakParty ? 1 : 0) << "\n";
     o << "refinerySpeak=" << (refinerySpeak ? 1 : 0) << "\n";
+    o << "liteMode=" << (liteMode ? 1 : 0) << "\n";
     return o.str();
 }
 

@@ -145,7 +145,7 @@ function drawRefinery() {
         h("div", { class: "ref-bar" }, h("i", { style: `width:${(pct * 100).toFixed(1)}%` })),
         h("small", { class: "ref-end" }, ready ? "pronto dalle " + clockOf(j.end) : "pronto alle " + clockOf(j.end)));
     })
-    : [h("div", { class: "empty" }, "Nessun ordine in lavorazione. Aggiungilo qui sotto o a voce.")]));
+    : [h("div", { class: "empty" }, LITE ? "Nessun ordine in lavorazione. Aggiungilo qui sotto." : "Nessun ordine in lavorazione. Aggiungilo qui sotto o a voce.")]));
 }
 
 // --- Impostazioni: avvio con Windows, tasti della ruota -------------------------------------------------
@@ -246,6 +246,10 @@ function renderMiningLog(v) {
   MLOG.offset = v.now - Date.now() / 1000;
   const on = v.active;
   $("#mlog-switch").checked = on;
+  // Registro spento: torna la spiegazione di partenza (acceso la sostituisce con l'ora d'inizio).
+  const state = $("#mlog-state");
+  if (state.dataset.idle === undefined) state.dataset.idle = state.innerHTML;
+  if (!on) state.innerHTML = state.dataset.idle;
   $("#mlog-live").classList.toggle("hidden", !on);
   $("#mlog-last").classList.toggle("hidden", on || !v.lastFile);
   $("#mlog-last-name").textContent = v.lastFileName;
@@ -261,7 +265,8 @@ function renderMiningLog(v) {
         h("time", {}, e.time), h("span", { class: "feed-cat" }, String(e.value)),
         h("span", { class: "feed-text" }, text, e.reads > 1 ? h("small", { class: "mlog-reads" }, ` · letta ${e.reads} volte`) : null));
     }));
-    $("#mlog-feed").dataset.empty = "Leggi una signature (tasto, voce o lettura continua): comparirà qui.";
+    $("#mlog-feed").dataset.empty = LITE ? "Leggi una signature (tasto, ruota o lettura continua): comparirà qui."
+      : "Leggi una signature (tasto, voce o lettura continua): comparirà qui.";
   }
   drawMlogStats();
 }
